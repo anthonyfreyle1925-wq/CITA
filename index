@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Una Noche de Jazz • Para Dara</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Playfair Display (Elegante Serif) & Plus Jakarta Sans (Moderna Sans-Serif) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        jazz: {
+                            950: '#090807',
+                            900: '#12100E',
+                            850: '#1A1613',
+                            800: '#241F1A',
+                            gold: '#E5B85C',
+                            goldLight: '#F6D78E',
+                            amber: '#C88A2E',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos base y fondo atmosférico de club de jazz */
+        body {
+            background-color: #090807;
+            color: #F5F2EB;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .ambient-bg {
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(229, 184, 92, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 80% 75%, rgba(200, 138, 46, 0.12) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, #15120F 0%, #090807 100%);
+        }
+
+        /* Glassmorphism de lujo */
+        .glass-card {
+            background: rgba(24, 20, 17, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(229, 184, 92, 0.24);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 30px rgba(229, 184, 92, 0.06);
+        }
+
+        /* Efecto de brillo dorado en botón principal */
+        .gold-glow {
+            background: linear-gradient(135deg, #F6D78E 0%, #E5B85C 50%, #C88A2E 100%);
+            box-shadow: 0 10px 28px -5px rgba(229, 184, 92, 0.45);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .gold-glow:hover {
+            box-shadow: 0 14px 34px -4px rgba(229, 184, 92, 0.65);
+            transform: translateY(-2px);
+        }
+        .gold-glow:active {
+            transform: scale(0.97);
+        }
+
+        /* Muescas circulares laterales para el efecto de Ticket VIP perforado */
+        .ticket-divider {
+            position: relative;
+            border-top: 1.5px dashed rgba(229, 184, 92, 0.35);
+        }
+        .ticket-divider::before,
+        .ticket-divider::after {
+            content: '';
+            position: absolute;
+            top: -12px;
+            width: 24px;
+            height: 24px;
+            border-radius: 9999px;
+            background-color: #0D0B09;
+            border: 1px solid rgba(229, 184, 92, 0.24);
+        }
+        .ticket-divider::before {
+            left: -37px;
+        }
+        .ticket-divider::after {
+            right: -37px;
+        }
+
+        /* Animación de entrada suave */
+        .fade-up {
+            animation: fadeUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(22px) scale(0.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Transición suave para el botón esquivo */
+        #noBtn {
+            transition: left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                        top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        transform 0.2s ease;
+        }
+    </style>
+</head>
+<body class="ambient-bg min-h-screen flex flex-col justify-between relative selection:bg-jazz-gold selection:text-jazz-950">
+
+    <!-- Canvas de partículas bokeh y notas musicales flotantes -->
+    <canvas id="ambientCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+    <!-- Barra superior sutil con control de música ambiental sintetizada -->
+    <header class="relative z-20 w-full max-w-lg mx-auto px-5 pt-5 flex items-center justify-between">
+        <div class="flex items-center gap-2 text-xs tracking-widest uppercase text-jazz-gold/80 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-jazz-gold animate-ping"></span>
+            <span>Guayaquil • Las Peñas</span>
+        </div>
+
+        <button id="audioToggleBtn" onclick="toggleAmbientJazz()" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-jazz-850/90 border border-jazz-gold/30 text-xs font-medium text-jazz-goldLight hover:bg-jazz-800 transition-all shadow-md">
+            <span id="audioIcon">🔇</span>
+            <span id="audioLabel">Música de ambiente</span>
+        </button>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="relative z-10 flex-1 flex items-center justify-center px-4 py-6 w-full max-w-lg mx-auto">
+
+        <!-- =========================================================
+             PANTALLA 1: LA PREGUNTA ROMÁNTICA
+        ========================================================== -->
+        <section id="questionScreen" class="w-full glass-card rounded-3xl p-7 sm:p-9 text-center fade-up relative overflow-hidden">
+            <!-- Destello superior decorativo -->
+            <div class="absolute -top-24 left-1/2 -translate-x-1/2 w-64 h-64 bg-jazz-gold/15 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- Insignia superior -->
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-jazz-gold/10 border border-jazz-gold/30 text-jazz-gold text-[11px] sm:text-xs font-semibold tracking-[0.18em] uppercase mb-6">
+                <span>✨ Invitación Especial • 16 de Diciembre</span>
+            </div>
+
+            <!-- Ilustración SVG minimalista de Saxofón y Notas -->
+            <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-gradient-to-br from-jazz-gold/20 to-jazz-amber/5 border border-jazz-gold/30 flex items-center justify-center animate-float shadow-inner">
+                <svg class="w-9 h-9 text-jazz-gold" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 18V5l12-2v13"></path>
+                    <circle cx="6" cy="18" r="3"></circle>
+                    <circle cx="18" cy="16" r="3"></circle>
+                </svg>
+            </div>
+
+            <!-- Titular principal -->
+            <h1 class="font-serif text-3xl sm:text-4xl font-semibold text-white leading-tight mb-4">
+                Dara, el jazz tiene una cita con <span class="italic text-jazz-goldLight">nosotros...</span>
+            </h1>
+
+            <!-- Subtexto poético -->
+            <p class="text-sm sm:text-base text-stone-300/90 leading-relaxed font-light mb-8 max-w-md mx-auto">
+                Una noche mágica para dejarnos llevar por la elegancia del piano, el ritmo del contrabajo y la energía de la batería, en el rincón histórico más bonito de Guayaquil.
+                <span class="block mt-3 font-medium text-jazz-goldLight">¿Aceptas esta cita?</span>
+            </p>
+
+            <!-- Mensaje juguetón dinámico cuando intenta tocar el botón "No" -->
+            <div class="h-6 mb-4 flex items-center justify-center">
+                <p id="dodgeToast" class="text-xs font-medium text-jazz-gold italic opacity-0 transition-opacity duration-300">
+                    ¡Ups, ese botón no funciona! 😉
+                </p>
+            </div>
+
+            <!-- Botones de acción -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 relative min-h-[112px] sm:min-h-[60px]">
+                <button id="yesBtn" onclick="acceptInvitation()" class="w-full sm:w-auto px-8 py-4 rounded-2xl gold-glow text-jazz-950 font-bold text-base tracking-wide flex items-center justify-center gap-2 cursor-pointer z-20">
+                    <span>¡Sí, acepto!</span>
+                    <span>🎷✨</span>
+                </button>
+
+                <button id="noBtn" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-jazz-850/90 border border-stone-700/80 text-stone-400 text-sm font-medium hover:text-stone-200 cursor-pointer select-none z-30">
+                    Déjame pensarlo...
+                </button>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             PANTALLA 2: EL PASE VIP DE CITA (REVELACIÓN)
+        ========================================================== -->
+        <section id="ticketScreen" class="hidden w-full fade-up">
+            <!-- Mensaje de celebración superior -->
+            <div class="text-center mb-5">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-jazz-gold/15 border border-jazz-gold/40 text-jazz-goldLight text-xs font-medium mb-2">
+                    🥂 ¡Cita confirmada!
+                </span>
+                <h2 class="font-serif text-2xl sm:text-3xl text-white font-semibold">
+                    Nos vemos bajo las luces de <span class="italic text-jazz-gold">Las Peñas</span>
+                </h2>
+            </div>
+
+            <!-- Tarjeta estilo Ticket VIP Vintage-Moderno -->
+            <div class="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden border border-jazz-gold/40">
+                <!-- Marca de agua decorativa -->
+                <div class="absolute -right-8 -top-8 text-jazz-gold/5 font-serif text-9xl font-bold select-none pointer-events-none">
+                    JAZZ
+                </div>
+
+                <!-- Cabecera del Ticket -->
+                <div class="flex items-start justify-between gap-4 pb-5">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-[0.22em] text-jazz-gold font-semibold mb-1">
+                            Pase VIP de Cita • Acceso Especial
+                        </p>
+                        <h3 class="font-serif text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                            Jazz en las Peñas
+                        </h3>
+                        <p class="text-xs text-stone-400 mt-0.5">Concierto acústico en vivo</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-jazz-gold/15 border border-jazz-gold/35 flex flex-col items-center justify-center shrink-0 text-jazz-gold">
+                        <span class="text-lg leading-none">🎷</span>
+                        <span class="text-[9px] font-bold tracking-wider uppercase mt-1">VIP</span>
+                    </div>
+                </div>
+
+                <!-- Invitada de Honor -->
+                <div class="bg-jazz-950/60 rounded-2xl p-4 border border-jazz-gold/20 mb-5 flex items-center justify-between">
+                    <div>
+                        <span class="block text-[10px] uppercase tracking-widest text-stone-400">Invitada de Honor</span>
+                        <span class="font-serif text-xl font-semibold text-jazz-goldLight">Dara ✨</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="block text-[10px] uppercase tracking-widest text-stone-400">Anfitrión</span>
+                        <span class="text-sm font-medium text-stone-200">Anthony ❤️</span>
+                    </div>
+                </div>
+
+                <!-- Detalles de Fecha, Hora y Lugar -->
+                <div class="grid grid-cols-2 gap-3.5 mb-5 text-left">
+                    <div class="bg-jazz-900/70 p-3.5 rounded-2xl border border-stone-800/90">
+                        <span class="text-xs text-jazz-gold block mb-1">📅 Fecha</span>
+                        <p class="text-sm font-semibold text-white">Miércoles 16</p>
+                        <p class="text-xs text-stone-400">de diciembre, 2026</p>
+                    </div>
+                    <div class="bg-jazz-900/70 p-3.5 rounded-2xl border border-stone-800/90">
+                        <span class="text-xs text-jazz-gold block mb-1">🕗 Hora</span>
+                        <p class="text-sm font-semibold text-white">20:00 (8:00 PM)</p>
+                        <p class="text-xs text-stone-400">Puntual para disfrutar</p>
+                    </div>
+                    <div class="col-span-2 bg-jazz-900/70 p-3.5 rounded-2xl border border-stone-800/90">
+                        <span class="text-xs text-jazz-gold block mb-1">📍 Lugar</span>
+                        <p class="text-sm font-semibold text-white">Casa Cino Fabiani – Barrio Las Peñas</p>
+                        <p class="text-xs text-stone-400">Calle Numa Pompilio Llona, Guayaquil</p>
+                    </div>
+                </div>
+
+                <!-- Line-up de músicos -->
+                <div class="mb-6">
+                    <p class="text-[11px] uppercase tracking-widest text-stone-400 mb-2.5 font-semibold">
+                        🎶 Trío de Jazz en Escena
+                    </p>
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="p-2.5 rounded-xl bg-jazz-850/80 border border-jazz-gold/15">
+                            <span class="text-base block mb-0.5">🎹</span>
+                            <p class="text-xs font-semibold text-stone-100 leading-tight">Miguel Gallardo</p>
+                            <span class="text-[10px] text-jazz-gold">Piano</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-jazz-850/80 border border-jazz-gold/15">
+                            <span class="text-base block mb-0.5">🎻</span>
+                            <p class="text-xs font-semibold text-stone-100 leading-tight">Cayo Iturralde</p>
+                            <span class="text-[10px] text-jazz-gold">Contrabajo</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-jazz-850/80 border border-jazz-gold/15">
+                            <span class="text-base block mb-0.5">🥁</span>
+                            <p class="text-xs font-semibold text-stone-100 leading-tight">Andrés Figueroa</p>
+                            <span class="text-[10px] text-jazz-gold">Batería</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Línea perforada divisoria de ticket -->
+                <div class="ticket-divider my-6"></div>
+
+                <!-- Nota importante (+18 y cédula física) -->
+                <div class="rounded-2xl bg-amber-950/35 border border-jazz-gold/30 p-3.5 mb-6 flex items-start gap-3">
+                    <span class="text-base shrink-0 mt-0.5">📌</span>
+                    <p class="text-xs text-stone-200 leading-relaxed">
+                        <strong class="text-jazz-goldLight">Nota importante:</strong> Evento +18. Recuerda llevar tu <strong class="text-white">cédula / documento de identidad físico</strong> para el ingreso.
+                    </p>
+                </div>
+
+                <!-- Botones interactivos finales (WhatsApp & Calendario) -->
+                <div class="flex flex-col gap-3">
+                    <a id="whatsappBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-5 rounded-2xl gold-glow text-jazz-950 font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg">
+                        <span>Confirmar por WhatsApp</span>
+                        <span>💬❤️</span>
+                    </a>
+
+                    <button onclick="downloadCalendarICS()" class="w-full py-3 px-5 rounded-2xl bg-jazz-850 hover:bg-jazz-800 border border-jazz-gold/30 text-jazz-goldLight text-xs sm:text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                        <span>📅 Añadir a mi calendario (.ics)</span>
+                    </button>
+                </div>
+
+                <!-- Código de barras decorativo inferior -->
+                <div class="mt-6 pt-4 border-t border-stone-800/80 flex flex-col items-center opacity-60">
+                    <div class="h-6 w-48 flex items-stretch justify-between gap-[2px]">
+                        <span class="w-1 bg-jazz-gold"></span><span class="w-0.5 bg-jazz-gold"></span><span class="w-1.5 bg-jazz-gold"></span>
+                        <span class="w-0.5 bg-jazz-gold"></span><span class="w-2 bg-jazz-gold"></span><span class="w-0.5 bg-jazz-gold"></span>
+                        <span class="w-1 bg-jazz-gold"></span><span class="w-1.5 bg-jazz-gold"></span><span class="w-0.5 bg-jazz-gold"></span>
+                        <span class="w-1 bg-jazz-gold"></span><span class="w-2 bg-jazz-gold"></span><span class="w-0.5 bg-jazz-gold"></span>
+                        <span class="w-1 bg-jazz-gold"></span><span class="w-0.5 bg-jazz-gold"></span><span class="w-1.5 bg-jazz-gold"></span>
+                        <span class="w-1 bg-jazz-gold"></span><span class="w-0.5 bg-jazz-gold"></span><span class="w-2 bg-jazz-gold"></span>
+                        <span class="w-0.5 bg-jazz-gold"></span><span class="w-1 bg-jazz-gold"></span><span class="w-1.5 bg-jazz-gold"></span>
+                    </div>
+                    <span class="text-[9px] tracking-[0.35em] text-stone-400 mt-1.5 uppercase">DARA • 16-DIC-2026 • LAS PEÑAS</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer discreto -->
+    <footer class="relative z-10 text-center pb-5 px-4">
+        <p class="text-[11px] text-stone-500 font-light">
+            Hecho con cariño para nuestra noche de jazz ✨
+        </p>
+    </footer>
+
+    <!-- Toast de notificación para descarga de calendario -->
+    <div id="toastNotification" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-jazz-850 border border-jazz-gold/50 text-jazz-goldLight text-xs font-medium shadow-2xl opacity-0 pointer-events-none transition-all duration-300">
+        ✅ Evento guardado. Revisa tus descargas para añadirlo al calendario.
+    </div>
+
+    <script>
+        /* ============================================================================
+           1. LÓGICA DEL BOTÓN ESQUIVO ("Déjame pensarlo...")
+           Funciona tanto en pantallas táctiles (móvil/WhatsApp) como con ratón
+        ============================================================================ */
+        const noBtn = document.getElementById('noBtn');
+        const dodgeToast = document.getElementById('dodgeToast');
+        let dodgeCount = 0;
+
+        const playfulMessages = [
+            "¡Ups, ese botón no funciona! 😉",
+            "Error 404: Opción no válida 🎷",
+            "¡Demasiado lento! Intenta con el otro ✨",
+            "El destino dice que presiones '¡Sí, acepto!' ❤️",
+            "Ese botón está de adorno en Las Peñas 🎶",
+            "¡Casi! Pero esta cita ya tiene tu nombre 🥂"
+        ];
+
+        function dodgeButton(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            // Convertir el botón a posición fija en la ventana la primera vez que huye
+            if (noBtn.style.position !== 'fixed') {
+                const rect = noBtn.getBoundingClientRect();
+                noBtn.style.position = 'fixed';
+                noBtn.style.left = rect.left + 'px';
+                noBtn.style.top = rect.top + 'px';
+                noBtn.style.width = rect.width + 'px';
+            }
+
+            // Calcular límites seguros dentro del viewport móvil/desktop
+            const margin = 20;
+            const btnWidth = noBtn.offsetWidth || 160;
+            const btnHeight = noBtn.offsetHeight || 48;
+            const maxX = Math.max(margin, window.innerWidth - btnWidth - margin);
+            const maxY = Math.max(80, window.innerHeight - btnHeight - margin);
+
+            // Generar nueva posición aleatoria lejos de la actual
+            let newX = Math.floor(Math.random() * (maxX - margin)) + margin;
+            let newY = Math.floor(Math.random() * (maxY - 80)) + 80;
+
+            noBtn.style.left = `${newX}px`;
+            noBtn.style.top = `${newY}px`;
+            noBtn.style.transform = `rotate(${(Math.random() * 14 - 7).toFixed(1)}deg)`;
+
+            // Mostrar mensaje divertido
+            dodgeToast.textContent = playfulMessages[dodgeCount % playfulMessages.length];
+            dodgeToast.style.opacity = '1';
+            dodgeCount++;
+        }
+
+        // Eventos para escritorio y dispositivos táctiles
+        noBtn.addEventListener('mouseenter', dodgeButton);
+        noBtn.addEventListener('touchstart', dodgeButton, { passive: false });
+        noBtn.addEventListener('click', dodgeButton);
+
+
+        /* ============================================================================
+           2. REVELACIÓN DE LA INVITACIÓN (PASE VIP) Y CONFIGURACIÓN WHATSAPP
+        ============================================================================ */
+        function acceptInvitation() {
+            // Iniciar música suave automáticamente si aún no está sonando (aprovechando el gesto del usuario)
+            if (!isPlayingAudio) {
+                startAmbientJazz();
+            }
+
+            // Ocultar pantalla de pregunta y mostrar el ticket VIP
+            document.getElementById('questionScreen').classList.add('hidden');
+            noBtn.style.display = 'none';
+
+            const ticketScreen = document.getElementById('ticketScreen');
+            ticketScreen.classList.remove('hidden');
+
+            // Configurar enlace prellenado de WhatsApp
+            const waText = encodeURIComponent("¡Acepto la cita de jazz en Las Peñas el miércoles 16 de diciembre a las 20:00! 🎷✨❤️");
+            document.getElementById('whatsappBtn').href = `https://wa.me/?text=${waText}`;
+
+            // Disparar ráfaga de partículas doradas de celebración
+            spawnCelebrationParticles();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+
+        /* ============================================================================
+           3. GENERADOR DE ARCHIVO DE CALENDARIO (.ICS)
+        ============================================================================ */
+        function downloadCalendarICS() {
+            // Evento: 16 de diciembre de 2026, 20:00 a 22:30 hora de Ecuador (UTC-5)
+            // En UTC eso corresponde al 17 de diciembre de 2026 de 01:00:00Z a 03:30:00Z
+            const icsLines = [
+                "BEGIN:VCALENDAR",
+                "VERSION:2.0",
+                "PRODID:-//Cita Jazz Las Penas//Dara y Anthony//ES",
+                "CALSCALE:GREGORIAN",
+                "METHOD:PUBLISH",
+                "BEGIN:VEVENT",
+                "UID:jazz-las-penas-20261216@citavip.local",
+                "DTSTAMP:20261207T160000Z",
+                "DTSTART:20261217T010000Z",
+                "DTEND:20261217T033000Z",
+                "SUMMARY:🎷 Cita de Jazz en las Peñas (Dara & Anthony)",
+                "LOCATION:Casa Cino Fabiani, Calle Numa Pompilio Llona, Barrio Las Peñas, Guayaquil",
+                "DESCRIPTION:Una noche mágica de jazz en vivo con Miguel Gallardo (Piano), Cayo Iturralde (Bajo) y Andrés Figueroa (Batería).\\n\\nNota importante: Evento +18. Recuerda llevar tu cédula o documento de identidad físico para el ingreso.",
+                "STATUS:CONFIRMED",
+                "BEGIN:VALARM",
+                "TRIGGER:-PT2H",
+                "ACTION:DISPLAY",
+                "DESCRIPTION:Recordatorio: ¡Hoy tenemos cita de Jazz en Las Peñas a las 20:00! (No olvides tu cédula física)",
+                "END:VALARM",
+                "END:VEVENT",
+                "END:VCALENDAR"
+            ].join("\r\n");
+
+            const blob = new Blob([icsLines], { type: 'text/calendar;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', 'Cita_Jazz_Las_Penas_16Dic.ics');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            // Mostrar confirmación visual
+            const toast = document.getElementById('toastNotification');
+            toast.style.opacity = '1';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 4000);
+        }
+
+
+        /* ============================================================================
+           4. SINTETIZADOR DE JAZZ AMBIENTAL LO-FI (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
+           Genera acordes cálidos de piano eléctrico (Rhodes) con progresión ii-V-I-VI
+        ============================================================================ */
+        let audioCtx = null;
+        let isPlayingAudio = false;
+        let chordInterval = null;
+        let masterGain = null;
+
+        // Progresión de acordes Jazz cálidos (Dm9 -> G13 -> Cmaj9 -> A7#5)
+        const jazzChords = [
+            [146.83, 174.61, 220.00, 261.63, 329.63], // Dm9
+            [196.00, 246.94, 349.23, 440.00, 659.25], // G13
+            [130.81, 196.00, 246.94, 293.66, 329.63], // Cmaj9
+            [110.00, 174.61, 196.00, 277.18, 329.63]  // A7#5
+        ];
+        let currentChordIndex = 0;
+
+        function playWarmChord(frequencies) {
+            if (!audioCtx || !isPlayingAudio) return;
+            const now = audioCtx.currentTime;
+
+            frequencies.forEach((freq, idx) => {
+                // Ligero arpegio humano (strumming suave de pianista)
+                const startTime = now + idx * 0.065;
+                const duration = 3.6;
+
+                const osc = audioCtx.createOscillator();
+                const subOsc = audioCtx.createOscillator();
+                const noteGain = audioCtx.createGain();
+                const filter = audioCtx.createBiquadFilter();
+
+                // Timbre cálido tipo piano eléctrico Rhodes
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, startTime);
+
+                subOsc.type = 'triangle';
+                subOsc.frequency.setValueAtTime(freq * 2, startTime);
+
+                const subGain = audioCtx.createGain();
+                subGain.gain.setValueAtTime(0.08, startTime);
+
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(950, startTime);
+                filter.frequency.exponentialRampToValueAtTime(380, startTime + duration);
+
+                // Envolvente ADSR suave
+                noteGain.gain.setValueAtTime(0.0001, startTime);
+                noteGain.gain.linearRampToValueAtTime(0.075, startTime + 0.18);
+                noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+                osc.connect(filter);
+                subOsc.connect(subGain);
+                subGain.connect(filter);
+                filter.connect(noteGain);
+                noteGain.connect(masterGain);
+
+                osc.start(startTime);
+                subOsc.start(startTime);
+                osc.stop(startTime + duration + 0.1);
+                subOsc.stop(startTime + duration + 0.1);
+            });
+        }
+
+        function startAmbientJazz() {
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContextClass();
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.setValueAtTime(0.55, audioCtx.currentTime);
+                    masterGain.connect(audioCtx.destination);
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                isPlayingAudio = true;
+                updateAudioUI();
+
+                // Tocar primer acorde de inmediato y continuar cada 3.5 segundos
+                playWarmChord(jazzChords[currentChordIndex]);
+                currentChordIndex = (currentChordIndex + 1) % jazzChords.length;
+
+                chordInterval = setInterval(() => {
+                    playWarmChord(jazzChords[currentChordIndex]);
+                    currentChordIndex = (currentChordIndex + 1) % jazzChords.length;
+                }, 3500);
+            } catch (err) {
+                console.warn("Audio no disponible:", err);
+            }
+        }
+
+        function stopAmbientJazz() {
+            isPlayingAudio = false;
+            if (chordInterval) {
+                clearInterval(chordInterval);
+                chordInterval = null;
+            }
+            updateAudioUI();
+        }
+
+        function toggleAmbientJazz() {
+            if (isPlayingAudio) {
+                stopAmbientJazz();
+            } else {
+                startAmbientJazz();
+            }
+        }
+
+        function updateAudioUI() {
+            const icon = document.getElementById('audioIcon');
+            const label = document.getElementById('audioLabel');
+            if (isPlayingAudio) {
+                icon.textContent = '🎶';
+                label.textContent = 'Sonando Jazz...';
+            } else {
+                icon.textContent = '🔇';
+                label.textContent = 'Música de ambiente';
+            }
+        }
+
+
+        /* ============================================================================
+           5. ANIMACIÓN DE FONDO: LUCIÉRNAGAS DORADAS Y NOTAS MUSICALES FLOTANTES
+        ============================================================================ */
+        const canvas = document.getElementById('ambientCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        const musicSymbols = ['♪', '♫', '♩', '✨'];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class AmbientParticle {
+            constructor(isCelebration = false) {
+                this.reset(isCelebration);
+            }
+
+            reset(isCelebration = false) {
+                this.isCelebration = isCelebration;
+                this.x = isCelebration ? canvas.width / 2 + (Math.random() * 140 - 70) : Math.random() * canvas.width;
+                this.y = isCelebration ? canvas.height * 0.45 : Math.random() * canvas.height;
+                this.isNote = Math.random() > 0.65 || isCelebration;
+                this.symbol = musicSymbols[Math.floor(Math.random() * musicSymbols.length)];
+                this.size = this.isNote ? (Math.random() * 10 + 11) : (Math.random() * 2.5 + 1);
+                this.speedY = isCelebration ? -(Math.random() * 3.5 + 1.5) : -(Math.random() * 0.45 + 0.15);
+                this.speedX = isCelebration ? (Math.random() * 4 - 2) : (Math.random() * 0.4 - 0.2);
+                this.alpha = isCelebration ? 1 : (Math.random() * 0.45 + 0.1);
+                this.fadeRate = isCelebration ? 0.012 : 0;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.isCelebration) {
+                    this.alpha -= this.fadeRate;
+                } else {
+                    if (this.y < -20) {
+                        this.y = canvas.height + 20;
+                        this.x = Math.random() * canvas.width;
+                    }
+                    if (this.x < -20) this.x = canvas.width + 20;
+                    if (this.x > canvas.width + 20) this.x = -20;
+                }
+            }
+
+            draw() {
+                if (this.alpha <= 0) return;
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = '#E5B85C';
+
+                if (this.isNote) {
+                    ctx.font = `${this.size}px serif`;
+                    ctx.fillText(this.symbol, this.x, this.y);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = '#E5B85C';
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        // Inicializar partículas de fondo
+        for (let i = 0; i < 36; i++) {
+            particles.push(new AmbientParticle(false));
+        }
+
+        function spawnCelebrationParticles() {
+            for (let i = 0; i < 45; i++) {
+                particles.push(new AmbientParticle(true));
+            }
+        }
+
+        function animateAmbient() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].update();
+                particles[i].draw();
+                if (particles[i].isCelebration && particles[i].alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+            requestAnimationFrame(animateAmbient);
+        }
+
+        window.onload = function () {
+            animateAmbient();
+        };
+    </script>
+</body>
+</html>
